@@ -117,6 +117,10 @@ def activate_entry(samdb,entity,activate):
 
 
 def change_entity_password(samdb,entity):
+    result = search_entity(samdb, entity)
+    if len(result) == 0:
+        uid = u.find_key(entity, 'uid')
+        return (u.returncode(0, "User " + uid + " not found"))
     if 'oldPassword' in entity['payload'] and 'newPassword' in entity['payload']:
         oldPassword = entity['payload']['oldPassword']
         newPassword = entity['payload']['newPassword']
@@ -134,12 +138,18 @@ def change_entity_password(samdb,entity):
     return(u.returncode(1, "Internal Error Error entity_change_password"))
 
 def reset_entity_password(samdb,entity):
+    result = search_entity(samdb, entity)
+    if len(result) == 0:
+        uid = u.find_key(entity, 'uid')
+        return(u.returncode(0, "User " + uid + " not found"))
     if 'newPassword' in entity['payload']:
         try:
             newPassword = entity['payload']['newPassword']
             if newPassword != '':
                 uid = u.find_key(entity, 'uid')
                 query = (f"(sAMAccountName={uid})")
+                # utilisateur existe ?
+
                 samdb.setpassword(query, newPassword, True)
                 return u.returncode(0, "Password for " + uid + " changed")
         except ldb.LdbError as e:
